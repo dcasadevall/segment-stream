@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbfa; --fg: #1a1a19; --dim: #6b6b67; --line: #e2e1dd;
+  --card: #ffffff; --accent: #2f6f4f; --warn: #9a5b12; --bad: #a33a2c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #131312; --fg: #e9e8e4; --dim: #93918a; --line: #2c2b28;
+          --card: #1b1b19; --accent: #6fbf8f; --warn: #d79a4a; --bad: #e0776a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+header, main { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 3rem; padding-bottom: 1rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .4rem; letter-spacing: -.02em; }
+header p { color: var(--dim); margin: 0; max-width: 42rem; }
+h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .09em;
+     color: var(--dim); margin: 2rem 0 .7rem; font-weight: 600; }
+section { margin-bottom: .5rem; }
+
+textarea { width: 100%; padding: .7rem .8rem; border: 1px solid var(--line);
+           border-radius: 8px; background: var(--card); color: var(--fg);
+           font: 13px/1.5 var(--mono); resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-top: .7rem; }
+label { font-size: .78rem; color: var(--dim); display: flex; flex-direction: column; gap: .25rem; }
+label.check { flex-direction: row; align-items: center; gap: .35rem; }
+input, select { padding: .35rem .45rem; border: 1px solid var(--line); border-radius: 6px;
+                background: var(--card); color: var(--fg); font: inherit; font-size: .85rem; }
+input[type=number] { width: 5rem; }
+button { margin-left: auto; padding: .45rem 1.1rem; border: 0; border-radius: 6px;
+         background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.hint { font-size: .8rem; color: var(--dim); margin: .6rem 0 0; }
+
+.slots { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2rem; }
+.slot { font: 11px var(--mono); padding: .3rem .5rem; border-radius: 5px;
+        border: 1px solid var(--line); background: var(--card); color: var(--dim); }
+.slot.busy { border-color: var(--accent); color: var(--accent); }
+.phases { display: flex; gap: .4rem; margin-top: .6rem; flex-wrap: wrap; }
+.phase { font: 11px var(--mono); padding: .25rem .55rem; border-radius: 99px;
+         border: 1px solid var(--line); color: var(--dim); }
+.phase.active { border-color: var(--accent); color: var(--accent); }
+.phase.done { opacity: .55; }
+
+.segments { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.seg { border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+       padding: .7rem .8rem; }
+.seg h3 { margin: 0 0 .35rem; font-size: .85rem; }
+.seg p { margin: 0 0 .5rem; font-size: .8rem; color: var(--dim); }
+.seg .stages { display: flex; gap: .3rem; flex-wrap: wrap; }
+.stage { font: 10px var(--mono); padding: .15rem .4rem; border-radius: 4px;
+         border: 1px solid var(--line); color: var(--dim); }
+.stage.on { border-color: var(--accent); color: var(--accent); }
+.stage.reused { border-color: var(--warn); color: var(--warn); }
+.stage.fail { border-color: var(--bad); color: var(--bad); }
+.seg img { width: 100%; border-radius: 5px; margin-bottom: .45rem; image-rendering: pixelated;
+           aspect-ratio: 1; object-fit: cover; }
+.seg audio { width: 100%; height: 2rem; }
+.badge { font: 10px var(--mono); color: var(--warn); }
+
+.log ol { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto;
+          border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.log li { font: 11.5px/1.5 var(--mono); padding: .22rem .6rem; border-bottom: 1px solid var(--line);
+          display: flex; gap: .6rem; }
+.log li:last-child { border-bottom: 0; }
+.log .t { color: var(--accent); min-width: 10rem; }
+.log .at { color: var(--dim); min-width: 4rem; text-align: right; }
+.log .d { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer { max-width: 56rem; margin: 2rem auto 4rem; padding: 0 1.25rem;
+         color: var(--dim); font-size: .8rem; }

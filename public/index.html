@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>segment-stream</title>
+<link rel="stylesheet" href="/app.css">
+
+<header>
+  <h1>segment-stream</h1>
+  <p>Paste some text. Watch the run build itself — one SSE stream, parallel asset
+     fan-out, artefacts reused by content hash. No API keys: every model here is a
+     deterministic fake that does real work and takes real time.</p>
+</header>
+
+<main>
+  <section class="controls">
+    <textarea id="input" rows="7" spellcheck="false"></textarea>
+    <div class="row">
+      <label>Segments <input id="maxSegments" type="number" min="1" max="12" value="5"></label>
+      <label>Concurrency <input id="concurrency" type="number" min="1" max="8" value="3"></label>
+      <label>Quality
+        <select id="quality">
+          <option>draft</option><option selected>standard</option><option>high</option>
+        </select>
+      </label>
+      <label title="Fraction of provider calls that fail transiently, so you can watch the retries">
+        Failure rate <input id="failureRate" type="number" min="0" max="0.5" step="0.05" value="0">
+      </label>
+      <label class="check"><input id="gate" type="checkbox" checked> Gate</label>
+      <button id="go">Run</button>
+    </div>
+    <p class="hint" id="hint">Re-run with the same text and settings: every artefact comes back
+       <strong>reused</strong>, instantly. Change the quality and they are all regenerated —
+       quality is part of the hash.</p>
+  </section>
+
+  <section class="viz">
+    <h2>In flight</h2>
+    <!-- The visualiser is the honest part of the demo: it is driven by the same
+         events the client receives, so it cannot show progress the run has not made. -->
+    <div id="slots" class="slots"></div>
+    <div id="phases" class="phases"></div>
+  </section>
+
+  <section id="segments" class="segments"></section>
+
+  <section class="log">
+    <h2>Event stream</h2>
+    <ol id="events"></ol>
+  </section>
+</main>
+
+<script type="module" src="/app.js"></script>

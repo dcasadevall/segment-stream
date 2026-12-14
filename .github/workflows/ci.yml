@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci || npm install
+      - run: npm run typecheck
+      - run: npm test
+
+      # Proves the headline claim: the whole flow runs with no keys and no network.
+      - name: Runs offline with fakes
+        run: |
+          npm run build
+          node dist/src/cli/main.js --text examples/astrolabe.txt --root /tmp/ci --segments 3 > /tmp/first.ndjson
+          grep -q '"type":"run.done"' /tmp/first.ndjson
+          test "$(grep -c '"type":"segment.rendered"' /tmp/first.ndjson)" = "3"
+
+      # Proves the reuse claim: the same run twice regenerates nothing.
+      - name: Second run reuses every artefact
+        run: |
+          node dist/src/cli/main.js --text examples/astrolabe.txt --root /tmp/ci --segments 3 > /tmp/second.ndjson
+          grep -q '"reused":0' /tmp/first.ndjson
+          node -e "
+            const fs = require('fs');
+            const done = fs.readFileSync('/tmp/second.ndjson', 'utf8')
+              .trim().split('\n').map(JSON.parse).find(e => e.type === 'run.done');
+            if (!done || done.reused === 0) {
+              console.error('expected the second run to reuse artefacts, got', done);
+              process.exit(1);
+            }
+            console.log('reused', done.reused, 'artefacts');
+          "

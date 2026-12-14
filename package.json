@@ -1,0 +1,24 @@
+{
+  "name": "segment-stream",
+  "version": "0.1.0",
+  "description": "A phased generation pipeline that streams its own progress: one SSE stream, parallel asset fan-out per segment, content-hash reuse, resumable runs.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "npm run build && node dist/src/server/main.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test dist/test/*.test.js",
+    "cli": "node dist/src/cli/main.js"
+  },
+  "bin": {
+    "segment-stream": "dist/src/cli/main.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

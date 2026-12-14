@@ -1,0 +1,7 @@
+The astrolabe was the smartphone of the medieval world. A flat brass disc, a rotating star map, and a sighting arm: with those three parts a navigator could tell the time, find a latitude, and locate a star that had not yet risen above the horizon.
+
+Its face is a stereographic projection — the dome of the sky flattened onto a plate. Circles in the sky stay circles on the brass, which is the property that makes the whole instrument work rather than merely approximate.
+
+Sailors wanted something simpler. The mariner's astrolabe threw away the star map and kept a heavy graduated ring, because a ship's deck is no place for a delicate plate and the only measurement that mattered was the height of the sun at noon.
+
+Everything the instrument did, a phone now does from orbit. What has not changed is the idea underneath it: fix your position by measuring an angle to something far away whose motion you can predict.
