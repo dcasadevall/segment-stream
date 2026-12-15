@@ -12,6 +12,9 @@
  * artefacts, which is what lets the content-hash tests assert exact values.
  */
 
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Asset, Ctx, ImageModel, Outline, Quality, Renderer, TextModel, VoiceModel } from "../core/capabilities.js";
 
 /** xorshift32 — tiny, deterministic, and good enough to spread work out. */
@@ -108,22 +111,79 @@ function titleOf(block: string): string {
 }
 
 /**
- * A real 64x64 PNG, encoded here rather than pulled from a dependency: the
- * point of this repository is to be read, and an image codec is two functions.
- * The colour comes from the prompt hash, so every segment looks different and
- * a reused artefact is visibly the same picture.
+ * Serves one of a handful of real photographs shipped with the repository,
+ * chosen deterministically from the prompt.
+ *
+ * The earlier version generated a 64x64 colour gradient. It was honest about
+ * being a fake, and it made the whole demo look like a test harness rather
+ * than a generation pipeline — the thing on screen has to be recognisable as
+ * the *kind* of artefact the real system produces, or the stream it arrives on
+ * means nothing to the person watching.
+ *
+ * These are stand-ins, not output: a real image model would draw the segment's
+ * own subject. The best a fake can do is pick the *least wrong* one — it scores
+ * each candidate on words shared with the prompt and takes the best match,
+ * falling back to a hash when nothing matches. A purely hash-based choice put a
+ * workshop next to a paragraph about astrolabes, which is worse than a grey
+ * square: a mismatched photograph looks like the pipeline wiring the wrong
+ * asset to the wrong segment.
+ *
+ * Selection stays deterministic either way, so the same prompt always gets the
+ * same picture, reuse is visibly the same image, and the run is reproducible
+ * without a network call or a key. The gradient encoder below covers the case
+ * where the asset directory is missing.
  */
 export class FakeImageModel extends Base implements ImageModel {
   readonly id = "fake:image";
-  constructor(opts: FakeOptions = {}) { super("image", opts); }
+  private readonly stock: string[];
+
+  constructor(opts: FakeOptions = {}) {
+    super("image", opts);
+    this.stock = listStock();
+  }
 
   async image(prompt: string, quality: Quality, ctx: Ctx): Promise<Asset> {
     await this.work(quality === "high" ? 400 : 250, ctx, "image");
+
     let h = 0;
     for (const ch of prompt) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
+
+    const pick = this.stock.length ? (bestMatch(prompt, this.stock) ?? this.stock[h % this.stock.length]) : undefined;
+    if (pick) {
+      return { kind: "image", bytes: readFileSync(pick), ext: "jpg" };
+    }
+    // No assets on disk: fall back to the generated gradient so the pipeline
+    // still runs end to end.
     const rgb: [number, number, number] = [(h >> 16) & 0xff, (h >> 8) & 0xff, h & 0xff];
     return { kind: "image", bytes: solidPng(64, 64, rgb), ext: "png" };
   }
+}
+
+/**
+ * The stand-in whose subject the prompt actually mentions.
+ *
+ * Each file is named after what it shows, so matching on the filename is
+ * enough: "astrolabe.jpg" for a paragraph about astrolabes. Returns null when
+ * nothing matches, leaving the caller to fall back to a stable hash.
+ */
+function bestMatch(prompt: string, stock: string[]): string | undefined {
+  const words = new Set(prompt.toLowerCase().match(/[a-z]+/g) ?? []);
+  for (const file of stock) {
+    const subject = basename(file, ".jpg");
+    // "steam-engine" matches a prompt containing either "steam" or "engine".
+    if (subject.split("-").some((part) => words.has(part))) return file;
+  }
+  return undefined;
+}
+
+/** The shipped stand-in photographs, sorted so the choice is stable. */
+function listStock(): string[] {
+  const dir = fileURLToPath(new URL("../../../assets/stock", import.meta.url));
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".jpg"))
+    .sort()
+    .map((f) => join(dir, f));
 }
 
 /** A real WAV: a sine tone whose length tracks the text. Plays in any browser. */

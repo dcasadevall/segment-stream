@@ -16,7 +16,7 @@
  */
 
 import { mkdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { extname, join, relative } from "node:path";
 import type { Asset, Providers, Quality } from "./capabilities.js";
 import type { AssetKind, RunEvent } from "./events.js";
 import { contentHash, runHash } from "./hash.js";
@@ -150,19 +150,24 @@ export async function* run(opts: RunOptions): AsyncGenerator<RunEvent> {
         const segStart = Date.now();
         const parts: Asset[] = [];
 
-        const wanted: { kind: AssetKind; make: () => Promise<Asset>; payload: string; ext: string }[] = [
-          { kind: "image", payload: `${s.title}\n${s.brief}`, ext: "png", make: () => opts.providers.image.image(`${s.title}. ${s.brief}`, quality, ctx) },
-          { kind: "audio", payload: s.text!, ext: "wav", make: () => opts.providers.voice.speak(s.text!, quality, ctx) },
+        // The file extension belongs to whichever provider answers, not to the
+        // pipeline: an image model may return PNG, JPEG or WebP, and a cache
+        // that guesses will look for the wrong file and miss on every lookup.
+        // So the extensions a provider might use are declared alongside it, and
+        // the store is asked about each in turn.
+        const wanted: { kind: AssetKind; make: () => Promise<Asset>; payload: string; exts: string[] }[] = [
+          { kind: "image", payload: `${s.title}\n${s.brief}`, exts: ["jpg", "png", "webp"], make: () => opts.providers.image.image(`${s.title}. ${s.brief}`, quality, ctx) },
+          { kind: "audio", payload: s.text!, exts: ["wav", "mp3"], make: () => opts.providers.voice.speak(s.text!, quality, ctx) },
         ];
 
         for (const want of wanted) {
           const provider = want.kind === "image" ? opts.providers.image.id : opts.providers.voice.id;
           const hash = contentHash({ kind: want.kind, payload: want.payload, quality, provider });
-          const cached = await artifacts.has(hash, want.ext);
+          const cached = await artifacts.hasAny(hash, want.exts);
           if (cached) {
             reused++;
             const bytes = await import("node:fs/promises").then((fs) => fs.readFile(cached));
-            parts.push({ kind: want.kind, bytes, ext: want.ext });
+            parts.push({ kind: want.kind, bytes, ext: extname(cached).slice(1) });
             s.assets.push({ kind: want.kind, path: cached, hash });
             push(emit("segment.asset", { index: s.index, kind: want.kind, path: artifactPath(opts.root, cached), hash, reused: true, provider }));
             continue;

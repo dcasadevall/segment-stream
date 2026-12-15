@@ -99,6 +99,13 @@ happened.
 back as values and the caller decides. A run with two broken segments still
 delivers the other two and says so in `run.done`.
 
+**The artefact's file extension belongs to its provider.** The pipeline used
+to name the cache file itself, assuming PNG. The moment the image fake started
+returning JPEG, the store wrote `hash.jpg`, looked for `hash.png`, and missed
+on every lookup — reuse silently stopped working while every test about
+hashing still passed. The hash identifies the *request*; the encoding is
+whoever answered it.
+
 **Writes are write-then-rename, with a per-call temp name.** A reader must
 never find a half-written artefact at a hash that claims to be complete. The
 first version named the temp file after the process id — which is identical
@@ -114,10 +121,19 @@ something answers:
 | Capability | Fake | Real |
 |---|---|---|
 | `TextModel` | paragraph segmentation, real sentence extraction | *(an HTTP adapter — one file)* |
-| `ImageModel` | 64×64 PNG, colour derived from the prompt | *(any image endpoint)* |
+| `ImageModel` | a real photograph, matched to the prompt | *(any image endpoint)* |
 | `VoiceModel` | 8 kHz WAV, length tracking the text | *(any TTS endpoint)* |
 | `Renderer` | deterministic concatenation | *(FFmpeg, a render fleet)* |
 | `Gate` | pattern-based detect → repair, two guards | *(its own repository)* |
+
+The image fake ships six photographs and picks the one whose subject the
+prompt actually names, falling back to a stable hash. It began as a generated
+colour gradient, which was honest about being a fake and made the whole demo
+look like a test harness — what arrives on the stream has to be recognisable
+as the *kind* of artefact the real system produces, or watching it arrive
+means nothing. A purely random pick was worse still: a workshop beside a
+paragraph about astrolabes reads as the pipeline wiring the wrong asset to the
+wrong segment.
 
 The fakes are not stubs that return empty values. Each does a real, if crude,
 job and takes real time, so the pipeline follows the same branches it would
@@ -154,7 +170,7 @@ a gate threw out is most of what makes it trustworthy.
 npm test
 ```
 
-45 tests. The ones worth reading: `seq` is gapless and the run terminates
+46 tests. The ones worth reading: `seq` is gapless and the run terminates
 exactly once; a second identical run reuses every artefact while a quality
 change reuses none; the asset pool saturates its limit and never exceeds it; an
 interrupted run resumes without re-rendering what it already finished; a gate

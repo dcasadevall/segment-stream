@@ -4,16 +4,23 @@ import { FakeImageModel, FakeTextModel, FakeVoiceModel } from "../src/providers/
 
 const ctx = { signal: new AbortController().signal };
 
-test("the fake image is a real, decodable PNG", async () => {
+test("the fake image is a real, decodable image", async () => {
   // A fake that returns bytes the browser refuses to draw would make the demo
   // look broken for a reason that has nothing to do with the pipeline.
   const asset = await new FakeImageModel({ speed: 0 }).image("astrolabe", "standard", ctx);
-  const png = Buffer.from(asset.bytes);
-  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x08 + 2]);
-  assert.equal(png.subarray(12, 16).toString("ascii"), "IHDR");
-  assert.equal(png.readUInt32BE(16), 64);
-  assert.equal(png.readUInt32BE(20), 64);
-  assert.ok(png.includes(Buffer.from("IEND", "ascii")));
+  const bytes = Buffer.from(asset.bytes);
+
+  if (asset.ext === "jpg") {
+    // SOI ... EOI: a real JPEG, which is what the shipped stand-ins are.
+    assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8]);
+    assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9]);
+    assert.ok(bytes.length > 2000, "a photograph, not a stub");
+  } else {
+    // The gradient fallback, used when the asset directory is absent.
+    assert.deepEqual([...bytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    assert.equal(bytes.subarray(12, 16).toString("ascii"), "IHDR");
+    assert.ok(bytes.includes(Buffer.from("IEND", "ascii")));
+  }
 });
 
 test("the fake voice is a real WAV whose length tracks the text", async () => {

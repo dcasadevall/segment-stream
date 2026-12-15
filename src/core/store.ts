@@ -36,6 +36,25 @@ export class ArtifactStore {
     return null;
   }
 
+  /**
+   * The same artefact under any extension its provider might have chosen.
+   *
+   * The hash identifies the *request*, not the encoding, so a provider that
+   * switches from PNG to JPEG still answers the same question — and a cache
+   * that insisted on one extension would silently regenerate everything.
+   */
+  async hasAny(hash: string, exts: string[]): Promise<string | null> {
+    for (const ext of exts) {
+      const p = this.pathFor(hash, ext);
+      if (existsSync(p)) {
+        this.hits++;
+        return p;
+      }
+    }
+    this.misses++;
+    return null;
+  }
+
   async put(hash: string, asset: Asset): Promise<string> {
     const p = this.pathFor(hash, asset.ext);
     await mkdir(dirname(p), { recursive: true });

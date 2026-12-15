@@ -95,6 +95,28 @@ test("a second identical run reuses every artefact", async (t) => {
   assert.ok(second.filter((e) => e.type === "segment.rendered").every((e) => e.type === "segment.rendered" && e.reused));
 });
 
+test("an artefact is reused whatever extension its provider chose", async (t) => {
+  // The pipeline used to name the cache file itself, assuming PNG. When the
+  // image provider started returning JPEG the store wrote `hash.jpg` and then
+  // looked for `hash.png`, so every lookup missed and nothing was ever reused.
+  // The encoding is the provider's business; the hash identifies the request.
+  const root = await sandbox();
+  t.after(() => rm(root, { recursive: true, force: true }));
+
+  const jpegish = {
+    id: "test:jpeg-image",
+    image: async () => ({ kind: "image" as const, bytes: new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]), ext: "jpg" }),
+  };
+  const opts = { input: INPUT, providers: fakes({ image: jpegish }), root, maxSegments: 2 };
+
+  await collect(opts);
+  const second = await collect({ ...opts, providers: fakes({ image: jpegish }) });
+
+  const images = second.filter((e) => e.type === "segment.asset" && e.kind === "image");
+  assert.ok(images.length > 0);
+  assert.ok(images.every((e) => e.type === "segment.asset" && e.reused), "JPEG artefacts must be reused too");
+});
+
 test("changing the quality invalidates the cache", async (t) => {
   const root = await sandbox();
   t.after(() => rm(root, { recursive: true, force: true }));
