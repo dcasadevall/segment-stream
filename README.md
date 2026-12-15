@@ -164,6 +164,21 @@ the two that matter structurally:
 Every decision is logged, including the ones that changed nothing. Knowing what
 a gate threw out is most of what makes it trustworthy.
 
+## The clip in this README
+
+```bash
+npm start                    # in one terminal
+npm run record               # in another
+```
+
+`tools/record-demo.js` drives the real page with Playwright and captures
+frames while a run streams in, then runs it a second time so the content
+hashes hit. Every frame comes from the live page receiving the live stream, so
+the recording cannot show progress the run did not make — which is the only
+reason it is worth showing. It prints the frame rate it actually achieved,
+because a screenshot costs more than one frame period and encoding at the
+nominal rate would play twenty seconds of work back in five.
+
 ## Tests
 
 ```bash
